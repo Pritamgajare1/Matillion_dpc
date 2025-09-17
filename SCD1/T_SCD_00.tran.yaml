@@ -1,0 +1,270 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    ORDERS:
+      type: "table-input"
+      parameters:
+        componentName: "ORDERS"
+        database: "MATILLION_DATABASE"
+        schema: "JAFFLE_SHOP"
+        targetTable: "ORDERS"
+        columnNames:
+        - "ID"
+        - "USER_ID"
+        - "ORDER_DATE"
+        - "STATUS"
+        - "_ETL_LOADED_AT"
+        timeOffset: ""
+    DIM_ORDERS:
+      type: "table-input"
+      parameters:
+        componentName: "DIM_ORDERS"
+        database: "MATILLION_DATABASE"
+        schema: "JAFFLE_SHOP"
+        targetTable: "DIM_ORDERS"
+        columnNames:
+        - "ID"
+        - "USER_ID"
+        - "ORDER_DATE"
+        - "STATUS"
+        - "_ETL_LOADED_AT"
+        - "Insert_dt"
+        - "Modified_dt"
+        timeOffset: ""
+    Detect Changes 0:
+      type: "detect-changes"
+      sources:
+      - "ORDERS"
+      - "DIM_ORDERS"
+      parameters:
+        componentName: "Detect Changes 0"
+        masterTable: "DIM_ORDERS"
+        matchKeys:
+        - "ID"
+        compareColumns:
+        - "ID"
+        - "USER_ID"
+        - "ORDER_DATE"
+        - "STATUS"
+        outputColumnMapping:
+        - - "master_ID"
+          - "master_ID"
+        - - "compare_ID"
+          - "compare_ID"
+        - - "master_USER_ID"
+          - "master_USER_ID"
+        - - "compare_USER_ID"
+          - "compare_USER_ID"
+        - - "master_ORDER_DATE"
+          - "master_ORDER_DATE"
+        - - "compare_ORDER_DATE"
+          - "compare_ORDER_DATE"
+        - - "master_STATUS"
+          - "master_STATUS"
+        - - "compare_STATUS"
+          - "compare_STATUS"
+        indicatorColumn: "Indicator"
+    DELETED_ROWS:
+      type: "filter"
+      sources:
+      - "Detect Changes 0"
+      parameters:
+        componentName: "DELETED_ROWS"
+        filterConditions:
+        - - "Indicator"
+          - "Is"
+          - "Equal to"
+          - "D"
+        combineCondition: "AND"
+    UPDATED_ROWS:
+      type: "filter"
+      sources:
+      - "Detect Changes 0"
+      parameters:
+        componentName: "UPDATED_ROWS"
+        filterConditions:
+        - - "Indicator"
+          - "Is"
+          - "Equal to"
+          - "C"
+        combineCondition: "AND"
+    NEW_ROWS:
+      type: "filter"
+      sources:
+      - "Detect Changes 0"
+      parameters:
+        componentName: "NEW_ROWS"
+        filterConditions:
+        - - "Indicator"
+          - "Is"
+          - "Equal to"
+          - "N"
+        combineCondition: "AND"
+    Calculator 1:
+      type: "calculator"
+      sources:
+      - "UPDATED_ROWS"
+      parameters:
+        componentName: "Calculator 1"
+        includeInputColumns: "Yes"
+        calculations:
+        - - "CURRENT_TIMESTAMP()"
+          - "Insert_dt"
+        - - "CURRENT_TIMESTAMP()"
+          - "Modified_dt"
+    Calculator 0:
+      type: "calculator"
+      sources:
+      - "NEW_ROWS"
+      parameters:
+        componentName: "Calculator 0"
+        includeInputColumns: "Yes"
+        calculations:
+        - - "CURRENT_TIMESTAMP()"
+          - "Insert_dt"
+        - - "CURRENT_TIMESTAMP()"
+          - "Modified_dt"
+    DIM_ORDERS 2:
+      type: "table-output"
+      sources:
+      - "Calculator 0"
+      parameters:
+        componentName: "DIM_ORDERS 2"
+        warehouse: "COMPUTE_WH"
+        database: "MATILLION_DATABASE"
+        schema: "JAFFLE_SHOP"
+        targetTable: "DIM_ORDERS"
+        fixDataTypeMismatches: "No"
+        columnMapping:
+        - - "compare_ID"
+          - "ID"
+        - - "compare_USER_ID"
+          - "USER_ID"
+        - - "compare_ORDER_DATE"
+          - "ORDER_DATE"
+        - - "compare_STATUS"
+          - "STATUS"
+        - - "Insert_dt"
+          - "Insert_dt"
+        - - "Modified_dt"
+          - "Modified_dt"
+        orderBy:
+        outputMode: "Append"
+    DIM_ORDERS 1:
+      type: "table-update"
+      sources:
+      - "Calculator 1"
+      parameters:
+        componentName: "DIM_ORDERS 1"
+        warehouse: "COMPUTE_WH"
+        database: "MATILLION_DATABASE"
+        schema: "JAFFLE_SHOP"
+        targetTable: "DIM_ORDERS"
+        targetAlias: "target"
+        sourceAlias: "input"
+        joinExpression:
+        - - "\"target\".\"ID\"=\"input\".\"compare_ID\""
+          - "Join"
+        whenMatched:
+        - - "<none>"
+          - "Update"
+        updateMapping:
+        - - "compare_ID"
+          - "ID"
+        - - "compare_USER_ID"
+          - "USER_ID"
+        - - "compare_ORDER_DATE"
+          - "ORDER_DATE"
+        - - "compare_STATUS"
+          - "STATUS"
+        - - "Insert_dt"
+          - "Insert_dt"
+        - - "Modified_dt"
+          - "Modified_dt"
+        includeNotMatched: "No"
+    DIM_ORDERS 0:
+      type: "table-update"
+      sources:
+      - "DELETED_ROWS"
+      parameters:
+        componentName: "DIM_ORDERS 0"
+        warehouse: "COMPUTE_WH"
+        database: "MATILLION_DATABASE"
+        schema: "JAFFLE_SHOP"
+        targetTable: "DIM_ORDERS"
+        targetAlias: "target"
+        sourceAlias: "input"
+        joinExpression:
+        - - "\"target\".\"ID\"=\"input\".\"compare_ID\""
+          - "Join"
+        whenMatched:
+        - - "<none>"
+          - "Delete"
+        updateMapping:
+        - - "ID"
+          - "ID"
+        - - "compare_USER_ID"
+          - "USER_ID"
+        - - "compare_ORDER_DATE"
+          - "ORDER_DATE"
+        - - "compare_STATUS"
+          - "STATUS"
+        includeNotMatched: "No"
+design:
+  components:
+    ORDERS:
+      position:
+        x: 140
+        "y": 20
+      tempMetlId: 1393272
+    DIM_ORDERS:
+      position:
+        x: 140
+        "y": 160
+      tempMetlId: 1393274
+    Detect Changes 0:
+      position:
+        x: 255
+        "y": 87
+      tempMetlId: 1393354
+    DELETED_ROWS:
+      position:
+        x: 464
+        "y": 0
+      tempMetlId: 1393380
+    UPDATED_ROWS:
+      position:
+        x: 460
+        "y": 160
+      tempMetlId: 1393385
+    NEW_ROWS:
+      position:
+        x: 480
+        "y": 80
+      tempMetlId: 1393388
+    Calculator 1:
+      position:
+        x: 568
+        "y": 160
+      tempMetlId: 1393451
+    Calculator 0:
+      position:
+        x: 568
+        "y": 85
+      tempMetlId: 1393453
+    DIM_ORDERS 2:
+      position:
+        x: 687
+        "y": 77
+      tempMetlId: 1393480
+    DIM_ORDERS 1:
+      position:
+        x: 691
+        "y": 162
+      tempMetlId: 1393487
+    DIM_ORDERS 0:
+      position:
+        x: 610
+        "y": 0
+      tempMetlId: 1393497

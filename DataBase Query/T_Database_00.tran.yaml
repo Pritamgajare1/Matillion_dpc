@@ -1,0 +1,58 @@
+type: "transformation"
+version: "1.0"
+pipeline:
+  components:
+    DIM_ORDERS_PG:
+      type: "table-input"
+      parameters:
+        componentName: "DIM_ORDERS_PG"
+        database: "MATILLION_DATABASE"
+        schema: "PS_EMP_SCHEMA"
+        targetTable: "DIM_ORDERS_PG"
+        columnNames:
+        - "ID"
+        - "USER_ID"
+        - "ORDER_DATE"
+        - "STATUS"
+        - "_ETL_LOADED_AT"
+        timeOffset: ""
+    Calculator 0:
+      type: "calculator"
+      sources:
+      - "DIM_ORDERS_PG"
+      parameters:
+        componentName: "Calculator 0"
+        includeInputColumns: "Yes"
+        calculations:
+        - - "CURRENT_TIMESTAMP()"
+          - "Insert_dt"
+        - - "CURRENT_TIMESTAMP()"
+          - "Modified_dt"
+    Rewrite Table 0:
+      type: "rewrite-table"
+      sources:
+      - "Calculator 0"
+      parameters:
+        componentName: "Rewrite Table 0"
+        warehouse: "COMPUTE_WH"
+        database: "MATILLION_DATABASE"
+        schema: "JAFFLE_SHOP"
+        targetTable: "DIM_ORDERS"
+        orderBy:
+design:
+  components:
+    DIM_ORDERS_PG:
+      position:
+        x: 130
+        "y": 111
+      tempMetlId: 1393069
+    Calculator 0:
+      position:
+        x: 250
+        "y": 117
+      tempMetlId: 1393071
+    Rewrite Table 0:
+      position:
+        x: 384
+        "y": 112
+      tempMetlId: 1393188
